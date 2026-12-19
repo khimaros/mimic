@@ -8,15 +8,15 @@ plugins {
 // payload). the git tag that publishes it prepends one, `v0.6.0`, and the release
 // workflow strips it before comparing. versionCode is derived below, so the tag,
 // the name and the code cannot disagree.
-val mimicVersionName = "0.6.0"
+val mimicVersionName = "0.7.0"
 
-// MAJOR * 10^7 + MINOR * 10^5 + PATCH * 10^3. fixed field widths keep the code
-// monotonic across every bump -- 0.9.0 (900000) < 0.10.0 (1000000) < 1.0.0
-// (10000000) -- which android requires to accept an update; a plain digit
-// concatenation breaks exactly there. the low three digits are reserved for a
-// per-abi offset (+1 armeabi-v7a, +2 arm64-v8a, +3 x86, +4 x86_64) should the app
-// ever carry native code and split per architecture. it has none today, so it
-// ships one universal apk and the offset stays 000.
+// (MAJOR * 10_000 + MINOR * 100 + PATCH) * 10_000. fixed field widths keep the
+// code monotonic across every bump -- 0.7.0 (7000000) < 0.9.0 (9000000) <
+// 0.10.0 (10000000) < 1.0.0 (100000000) -- which android requires to accept an
+// update; a plain digit concatenation breaks exactly there. the low 10,000
+// slots are reserved for per-abi offsets (matching flutter --split-per-abi)
+// should the app ever carry native code and split per architecture. it has none
+// today, so it ships one universal apk and the low four digits stay 0000.
 //
 // a malformed version fails the build here rather than silently producing a code
 // that is wrong, or worse, lower than the last release.
@@ -30,10 +30,10 @@ val mimicVersionCode = run {
             "version part \"$it\" is not a number, in \"$mimicVersionName\""
         )
     }
-    require(major >= 0 && minor in 0..99 && patch in 0..99) {
-        "minor and patch must be 0..99 to stay monotonic, got \"$mimicVersionName\""
+    require(major in 0..20 && minor in 0..99 && patch in 0..99) {
+        "version must be <= 20.99.99 to stay monotonic, got \"$mimicVersionName\""
     }
-    major * 10_000_000 + minor * 100_000 + patch * 1_000
+    (major * 10_000 + minor * 100 + patch) * 10_000
 }
 
 android {

@@ -1,7 +1,11 @@
 # prefer the gradle wrapper; else the mise-pinned gradle; else a system gradle.
 GRADLE := $(if $(wildcard ./gradlew),./gradlew,$(if $(shell command -v mise),mise exec -- gradle,gradle))
 
-.PHONY: all build release install uninstall test-e2e precommit lint clean wrapper
+LEVEL ?= minor
+VERSION ?=
+BUILD ?=
+
+.PHONY: all build release bump install uninstall test test-e2e precommit lint check-release clean clean-intermediates wrapper
 
 all: build
 
@@ -14,13 +18,24 @@ build:
 release:
 	$(GRADLE) assembleRelease
 
+# file-only version bump (no git mutations). defaults to LEVEL=minor (patch -> 0);
+# supports LEVEL=patch|minor|major or explicit VERSION=X.Y.Z. versionCode is
+# derived from mimicVersionName in app/build.gradle.kts.
+bump:
+	python3 scripts/bump.py --level "$(LEVEL)" $(if $(VERSION),--version "$(VERSION)") $(if $(BUILD),--build "$(BUILD)")
+
 install:
 	$(GRADLE) installDebug
 
 uninstall:
 	adb uninstall com.khimaros.mimic
 
-lint:
+check-release:
+	python3 tests/check_release_workflow.py
+
+test: check-release
+
+lint: check-release
 	$(GRADLE) lintDebug
 
 # end-to-end tests drive a real device/emulator over adb and skip when none is
@@ -30,9 +45,13 @@ test-e2e: build
 
 precommit: lint build test-e2e
 
+clean-intermediates:
+	rm -rf .gradle .kotlin app/build/intermediates app/build/tmp app/build/generated app/build/kotlin tests/.pytest_cache tests/__pycache__
+
 clean:
 	$(GRADLE) clean
+	rm -rf .gradle app/build build dist .kotlin tests/.pytest_cache tests/__pycache__
 
 # regenerate the gradle wrapper jar (needs a system/mise gradle once).
 wrapper:
-	gradle wrapper --gradle-version 8.7
+	gradle wrapper --gradle-version 8.10.2

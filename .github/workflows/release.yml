@@ -1,10 +1,10 @@
-# build the release apk whenever a vX.Y.Z tag is pushed, then attach it to a
-# github release named after the tag.
+# build the release apk whenever a vX.Y.Z tag is pushed, then attach it (with
+# SHA256SUMS) to a github release named after the tag.
 #
 # the version comes from app/build.gradle.kts (defaultConfig.versionName), not
 # from this workflow: a release must be reproducible from the tagged source
 # alone, so nothing version-shaped is injected here. the tag is only checked
-# against the build file.
+# against the built apk.
 #
 # the apk is signed with the project's persistent release key, held in the
 # MIMIC_KEYSTORE_* secrets. never fall back to the debug key: android refuses to
@@ -18,22 +18,44 @@ name: release
 on:
   push:
     tags:
-      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]*.[0-9]*.[0-9]*"
 
 permissions:
-  contents: write # create the release and upload the apk
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  MISE_AUTO_INSTALL: "0"
 
 jobs:
-  apk:
+  check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - id: v
-        run: echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: validate tag format and manifest version
+        # github actions tag filters use glob syntax, so validate strict vX.Y.Z here,
+        # and fail fast if app/build.gradle.kts versionName disagrees with the tag.
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "!! tag $GITHUB_REF_NAME does not match vX.Y.Z" >&2
+            exit 1
+          fi
+          tag_ver="${GITHUB_REF_NAME#v}"
+          manifest_ver="$(python3 -c 'import pathlib, re; m = re.search(r"val\s+mimicVersionName\s*=\s*\"([^\"]+)\"", pathlib.Path("app/build.gradle.kts").read_text()); print(m.group(1) if m else "")')"
+          if [ -z "$manifest_ver" ]; then
+            echo "!! could not read mimicVersionName from app/build.gradle.kts" >&2
+            exit 1
+          fi
+          if [ "$manifest_ver" != "$tag_ver" ]; then
+            echo "!! tag $tag_ver != mimicVersionName $manifest_ver in app/build.gradle.kts" >&2
+            exit 1
+          fi
+          echo "manifest versionName $manifest_ver matches tag $GITHUB_REF_NAME"
       - name: tag is not already released
-        # gh release create fails late and cryptically on a tag that already has a
-        # release. five releases (v0.1.0..v0.5.0) predate this workflow, so a
-        # re-pushed tag is a live possibility rather than a hypothetical.
+        # refuse to overwrite an already-published signed release.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -42,6 +64,14 @@ jobs:
                  "new version (this workflow will not overwrite a published release)" >&2
             exit 1
           fi
+
+  apk:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: v
+        run: echo "name=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       - name: point the build at the runner's android sdk
         # mise.toml defaults ANDROID_HOME to ~/android-sdk, which does not exist
         # here. local.properties takes precedence over it (CONTRIBUTING.md), so
@@ -50,8 +80,10 @@ jobs:
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           sdkmanager="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdkmanager" --licenses >/dev/null 2>&1 || true
-          "$sdkmanager" "platforms;android-34" "build-tools;34.0.0"
-      - uses: jdx/mise-action@v2 # installs mise + the pinned tools from mise.toml
+          "$sdkmanager" "platforms;android-34" "build-tools;35.0.0"
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: java gradle
       - name: release keystore
         # decoded outside the workspace so it cannot be picked up by a later step
         # or archived with the build output.
@@ -70,13 +102,19 @@ jobs:
         run: make lint
       - name: build release apk
         env:
-          # secret names follow the VEILIST_* convention; the env names are the
-          # ones app/build.gradle.kts already reads (PASS, not PASSWORD).
+          # env names match what app/build.gradle.kts reads (PASS, not PASSWORD).
           MIMIC_KEYSTORE: ${{ runner.temp }}/release.jks
           MIMIC_KEYSTORE_PASS: ${{ secrets.MIMIC_KEYSTORE_PASSWORD }}
           MIMIC_KEY_ALIAS: ${{ secrets.MIMIC_KEY_ALIAS }}
           MIMIC_KEY_PASS: ${{ secrets.MIMIC_KEY_PASSWORD }}
-        run: make release
+        run: |
+          for var in MIMIC_KEYSTORE_PASS MIMIC_KEY_ALIAS MIMIC_KEY_PASS; do
+            if [ -z "${!var}" ]; then
+              echo "!! $var is not set; refusing to build an unsigned apk" >&2
+              exit 1
+            fi
+          done
+          make release
       - name: confirm the apk carries the release key
         # a misconfigured secret otherwise leaves the apk unsigned or debug-signed
         # and publishes something nobody can upgrade from.
@@ -90,8 +128,8 @@ jobs:
           fi
           # the tag must match the version the apk actually carries. read it from
           # the built artifact rather than by parsing the build file: versionName
-          # is derived there (from versionMajor/Minor/Patch), so any text-matching
-          # check silently stops matching the moment that derivation is refactored.
+          # is derived there, so any text-matching check silently stops matching
+          # the moment that derivation is refactored.
           aapt2="$(ls "$ANDROID_SDK_ROOT"/build-tools/*/aapt2 | tail -1)"
           built="$("$aapt2" dump badging "$apk" \
             | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
@@ -107,16 +145,43 @@ jobs:
             exit 1
           fi
           grep "SHA-256 digest" certs.txt
-          mv "$apk" "mimic-${{ steps.v.outputs.name }}.apk"
+          mkdir -p dist
+          cp "$apk" "dist/mimic-${{ steps.v.outputs.name }}.apk"
       - name: clean up the keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mimic-apk
+          path: dist/mimic-*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mimic-apk
+          path: dist
+      - name: write checksums
+        working-directory: dist
+        run: LC_ALL=C sha256sum mimic-*.apk > SHA256SUMS
       - name: create github release
+        working-directory: dist
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "!! $GITHUB_REF_NAME is already released; refusing to overwrite" >&2
+            exit 1
+          fi
           gh release create "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --title "$GITHUB_REF_NAME" \
+            --verify-tag \
             --generate-notes \
-            "mimic-${{ steps.v.outputs.name }}.apk"
+            mimic-*.apk SHA256SUMS

@@ -8,6 +8,7 @@ app/                kotlin android app (the accessibility service + receiver)
   src/main/res/
   src/main/AndroidManifest.xml
 cli/mimic            posix shell cli for termux / adb
+scripts/bump.py     file-only version bumper (used by `make bump`)
 tests/              python end-to-end tests (driven over adb)
 SKILL.md            intent + cli reference for agents
 Makefile            build / install / test entry points
@@ -27,7 +28,7 @@ are not vendored. `mise` defaults `ANDROID_HOME` to `~/android-sdk`; install the
 needed packages there (and accept licenses) once:
 
 ```
-sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;35.0.0"
 sdkmanager --licenses
 ```
 
@@ -43,6 +44,7 @@ make install    # adb install onto a connected device/emulator
 make test-e2e   # python e2e over adb (skips when no device attached)
 make precommit  # run before committing: lint + build + e2e
 make release    # assemble release apk (see signing below)
+make bump       # bump mimicVersionName (file-only, defaults to LEVEL=minor)
 ```
 
 ## release
@@ -57,10 +59,10 @@ checked into the repo:
 
   ```
   # one-time: create a keystore kept outside the repo
-  keytool -genkeypair -v -keystore ~/.android/mimic-release.jks -alias mimic \
-      -keyalg RSA -keysize 2048 -validity 10000
+  keytool -genkeypair -v -keystore ~/.local/share/secrets/mimic/release.jks \
+      -alias mimic -keyalg RSA -keysize 2048 -validity 10000
 
-  MIMIC_KEYSTORE=~/.android/mimic-release.jks MIMIC_KEYSTORE_PASS=... \
+  MIMIC_KEYSTORE=~/.local/share/secrets/mimic/release.jks MIMIC_KEYSTORE_PASS=... \
   MIMIC_KEY_ALIAS=mimic MIMIC_KEY_PASS=... make release
   ```
 
@@ -70,8 +72,8 @@ checked into the repo:
 ### tagged releases
 
 pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which builds the
-signed release apk and attaches it to a github release named after the tag. it
-refuses to publish rather than ship something unusable:
+signed release apk and attaches it with `SHA256SUMS` to a github release named
+after the tag. it refuses to publish rather than ship something unusable:
 
 - the tag must equal the `versionName` the **built apk** carries (read back with
   `aapt2 dump badging`) -- the version comes from the tagged source, never from
@@ -94,38 +96,41 @@ secrets are per-repository on a personal account -- there is no org to share the
 from, so another repo's keystore secrets are not reachable here.
 
 **the keystore is the release identity and cannot be regenerated.** it lives at
-`~/.android/mimic-release.jks` with its password beside it in
-`~/.android/mimic-release.pass` (both mode 600, outside the repo). back both up
+`~/.local/share/secrets/mimic/release.jks` with its password beside it in
+`~/.local/share/secrets/mimic/password` (both mode 600, outside the repo). back both up
 somewhere durable: if they are lost, no future build can ever upgrade an
 installed copy, and every user has to uninstall first. releases up to v0.5.0
 shipped `app-release-unsigned.apk` and carry no key at all, so the first signed
 release starts that identity rather than continuing one.
 
-to release, edit one line at the top of `app/build.gradle.kts` and tag it:
+to release, run `make bump` (defaults to `LEVEL=minor`, or pass `LEVEL=patch|major`
+or `VERSION=X.Y.Z`) or edit one line at the top of `app/build.gradle.kts`, then
+review `git diff`, run `make precommit`, and commit/tag/push:
 
 ```kotlin
-val mimicVersionName = "0.6.0"    // -> versionCode 600000, tag v0.6.0
+val mimicVersionName = "0.7.0"    // -> versionCode 7000000, tag v0.7.0
 ```
 
 `versionCode` is parsed from that string as
-`MAJOR * 10_000_000 + MINOR * 100_000 + PATCH * 1_000`, so a bump is one edit and
+`(MAJOR * 10_000 + MINOR * 100 + PATCH) * 10_000`, so a bump is one edit and
 the name and code cannot disagree. no `v` in the string -- it is the user-visible
 `versionName` and reaches `BuildConfig.VERSION_NAME` and the `status` payload;
 only the git tag carries the prefix. a malformed version fails the build with the
-reason (`version part "v0" is not a number, in "v0.6.0"`) rather than quietly
+reason (`version part "v0" is not a number, in "v0.7.0"`) rather than quietly
 producing a wrong code.
 
 android refuses an update whose `versionCode` did not increase, and fixed field
-widths keep that true across every bump -- `0.9.0` (900000) < `0.10.0` (1000000)
-< `1.0.0` (10000000). a naive `major.minor.patch` concatenation breaks exactly
-there. major can reach 214 before overflowing a signed int.
+widths keep that true across every bump -- `0.7.0` (7000000) < `0.9.0` (9000000)
+< `0.10.0` (10000000) < `1.0.0` (100000000). a naive `major.minor.patch`
+concatenation breaks exactly there. major can reach 20 (`20.99.99` -> 2099990000)
+before overflowing a signed int.
 
-the low three digits are reserved and always `000` today. mimic is pure kotlin
-with no native code, so it builds one universal apk and needs no abi splits; if
-that ever changes, the offset goes there (`+1` armeabi-v7a, `+2` arm64-v8a, `+3`
-x86, `+4` x86_64) so each architecture gets a distinct, ordered code from the
-same release. note kotlin has no octal literals and rejects a leading zero, so
-write `600000`, never `0600000`.
+the low 10,000 slots are reserved and always `0000` today (matching flutter's
+`--split-per-abi` convention). mimic is pure kotlin with no native code, so it
+builds one universal apk and needs no abi splits; if that ever changes, the
+per-abi offset goes there so each architecture gets a distinct, ordered code from
+the same release. note kotlin has no octal literals and rejects a leading zero,
+so write `7000000`, never `07000000`.
 
 ## tests
 
