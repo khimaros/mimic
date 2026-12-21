@@ -1,14 +1,49 @@
-<!-- monochrome layer for android 13+ themed icons: a flat mask silhouette with
-     two eye holes (even-odd). the system supplies the tint. -->
+<?xml version="1.0" encoding="utf-8"?>
+<!-- monochrome layer for android 13+ themed icons (1:1 with docs/media/icon-mono.svg). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#000000"
-        android:fillType="evenOdd"
-        android:pathData="M54,26.16 C77.2,26.16 86.91,32.06 86.91,45.14 C86.91,69.61 71.72,85.22 54,85.22 C36.28,85.22 21.09,69.61 21.09,45.14 C21.09,32.06 30.8,26.16 54,26.16 Z
-            M32.9,49.78 a8.44,4.64 0 1,0 16.88,0 a8.44,4.64 0 1,0 -16.88,0 Z
-            M59.07,49.78 a7.59,4.22 0 1,0 15.18,0 a7.59,4.22 0 1,0 -15.18,0 Z" />
+    <group
+        android:translateX="20.628"
+        android:translateY="20.628"
+        android:scaleX="1.3905"
+        android:scaleY="1.3905">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.95"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M24,2.5 C10,2.5 2,7.5 2,17 C2,32.8 11.5,42.5 24,46 C36.5,42.5 46,32.8 46,17 C46,7.5 38,2.5 24,2.5 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.95"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M24,2.5 L24,46" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.95"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M8.5,21 Q13.8,16.5 19,21 Q13.8,24.5 8.5,21 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.95"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M29,21.5 Q34.2,17 39.5,21.5" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="1.95"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M16.5,35 Q24,38.5 31.5,35" />
+    </group>
 </vector>

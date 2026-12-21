@@ -1,8 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#121212</color>
-    <color name="fg">#E0E0E0</color>
-    <color name="muted">#9E9E9E</color>
+    <color name="bg">#09090B</color>
+    <color name="surface">#121215</color>
+    <color name="stage">#0D0D10</color>
+    <color name="code_bg">#0C0C0F</color>
+    <color name="fg">#ECECEE</color>
+    <color name="muted">#8B8B92</color>
+    <color name="border">#232329</color>
+    <color name="border_strong">#3F3F48</color>
     <color name="accent">#4CAF50</color>
-    <color name="icon_bg">#15171C</color>
+    <color name="ok">#4ADE80</color>
+    <color name="warn">#FBBF24</color>
+    <color name="err">#F87171</color>
+    <color name="icon_bg">#09090B</color>
 </resources>

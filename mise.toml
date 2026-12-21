@@ -2,10 +2,12 @@
 # the android sdk platform/build-tools are license-gated and large, so they are
 # not pinned here. see CONTRIBUTING.md.
 
-# android gradle plugin requires jdk 17; mise activates it and exports JAVA_HOME.
+# android gradle plugin requires jdk 17; python + uv run release checks and e2e tests.
 [tools]
 java = "temurin-17"
 gradle = "8.10.2"
+python = "3.12"
+uv = "0.11"
 
 # default the sdk to ~/android-sdk so the build needs no machine-specific paths
 # checked into the repo. override by exporting ANDROID_HOME, or (it takes

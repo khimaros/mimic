@@ -1,11 +1,14 @@
-# prefer the gradle wrapper; else the mise-pinned gradle; else a system gradle.
-GRADLE := $(if $(wildcard ./gradlew),./gradlew,$(if $(shell command -v mise),mise exec -- gradle,gradle))
+# route toolchains through mise when available (pinned in mise.toml).
+MISE := $(if $(shell command -v mise),mise exec -- ,)
+GRADLE := $(if $(wildcard ./gradlew),./gradlew,$(MISE)gradle)
+PYTHON := $(MISE)python3
+UV := $(MISE)uv
 
 LEVEL ?= minor
 VERSION ?=
 BUILD ?=
 
-.PHONY: all build release bump install uninstall test test-e2e precommit lint check-release clean clean-intermediates wrapper
+.PHONY: all build release bump install uninstall test test-e2e precommit lint check-release check-brand media clean clean-intermediates wrapper
 
 all: build
 
@@ -22,28 +25,34 @@ release:
 # supports LEVEL=patch|minor|major or explicit VERSION=X.Y.Z. versionCode is
 # derived from mimicVersionName in app/build.gradle.kts.
 bump:
-	python3 scripts/bump.py --level "$(LEVEL)" $(if $(VERSION),--version "$(VERSION)") $(if $(BUILD),--build "$(BUILD)")
+	$(PYTHON) scripts/bump.py --level "$(LEVEL)" $(if $(VERSION),--version "$(VERSION)") $(if $(BUILD),--build "$(BUILD)")
 
-install:
+install: build
 	$(GRADLE) installDebug
 
 uninstall:
 	adb uninstall com.khimaros.mimic
 
 check-release:
-	python3 tests/check_release_workflow.py
+	$(PYTHON) tests/check_release_workflow.py
 
-test: check-release
+check-brand:
+	$(PYTHON) tests/check_brand_media.py
 
-lint: check-release
+test: check-release check-brand
+
+lint:
 	$(GRADLE) lintDebug
 
 # end-to-end tests drive a real device/emulator over adb and skip when none is
 # attached. they install the freshly built debug apk themselves.
 test-e2e: build
-	cd tests && uv run pytest -v
+	cd tests && $(UV) run pytest -v
 
-precommit: lint build test-e2e
+precommit: lint test build test-e2e
+
+media: build docs/media/icon.svg
+	$(PYTHON) scripts/render_media.py
 
 clean-intermediates:
 	rm -rf .gradle .kotlin app/build/intermediates app/build/tmp app/build/generated app/build/kotlin tests/.pytest_cache tests/__pycache__
@@ -54,4 +63,4 @@ clean:
 
 # regenerate the gradle wrapper jar (needs a system/mise gradle once).
 wrapper:
-	gradle wrapper --gradle-version 8.10.2
+	$(MISE)gradle wrapper --gradle-version 8.10.2

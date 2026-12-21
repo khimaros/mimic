@@ -17,7 +17,7 @@ mise.toml           pinned toolchain
 
 ## toolchain
 
-`mise` pins the jdk and gradle. install them with:
+`mise` pins the jdk, gradle, python, and uv toolchains. install them with:
 
 ```
 mise install

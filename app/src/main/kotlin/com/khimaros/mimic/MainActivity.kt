@@ -140,7 +140,9 @@ class MainActivity : Activity() {
 
     private fun showTab(index: Int) {
         pages.forEachIndexed { i, p -> p.visibility = if (i == index) View.VISIBLE else View.GONE }
-        tabs.forEachIndexed { i, b -> b.alpha = if (i == index) 1f else 0.5f }
+        tabs.forEachIndexed { i, b ->
+            b.setTextColor(getColor(if (i == index) R.color.accent else R.color.muted))
+        }
     }
 
     // populate the bind-interface spinner (loopback, each detected lan ip, then
@@ -251,12 +253,19 @@ class MainActivity : Activity() {
         for (r in records) clients.addView(clientRow(r))
     }
 
-    // one client: a header row (label/id/kind, mode toggle, revoke) followed by its
-    // authorization grants, each individually revocable.
+    // one client: a neutral card (label/id/kind, mode toggle, revoke) followed by
+    // its authorization grants, each individually revocable.
     private fun clientRow(r: TokenStore.Record): View {
+        val pad = dp(16)
+        val gap = dp(10)
         val block = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 8, 0, 8)
+            setBackgroundResource(R.drawable.bg_card)
+            setPadding(pad, gap, pad, gap)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = gap }
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -314,11 +323,13 @@ class MainActivity : Activity() {
         return row
     }
 
-    // a "<thing>: enabled/disabled" line, green when enabled, muted otherwise.
+    // a "<thing>: enabled/disabled" line, healthy green when enabled, muted otherwise.
     private fun showState(view: TextView, fmt: Int, enabled: Boolean) {
         view.text = getString(fmt, getString(if (enabled) R.string.enabled else R.string.disabled))
-        view.setTextColor(getColor(if (enabled) R.color.accent else R.color.muted))
+        view.setTextColor(getColor(if (enabled) R.color.ok else R.color.muted))
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun mutedText(text: String): TextView = TextView(this).apply {
         this.text = text

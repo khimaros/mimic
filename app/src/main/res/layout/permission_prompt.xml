@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- a full-screen scrim with a centered card; shown as an accessibility overlay
+<!-- a full-screen scrim with a centered oled card; shown as an accessibility overlay
      over the foreground app to ask for an action's authorization. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#CC000000"
-    android:padding="24dp">
+    android:background="#CC09090B"
+    android:padding="26dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:orientation="vertical"
-        android:background="@color/bg"
-        android:padding="24dp">
+        android:background="@drawable/bg_card"
+        android:padding="16dp">
 
         <TextView
             android:layout_width="wrap_content"
@@ -22,7 +22,7 @@
             android:textColor="@color/fg"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:paddingBottom="12dp" />
+            android:paddingBottom="10dp" />
 
         <TextView
             android:id="@+id/prompt_text"
@@ -67,7 +67,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="end"
-            android:paddingTop="12dp">
+            android:paddingTop="16dp">
 
             <Button
                 android:id="@+id/prompt_deny"
@@ -82,7 +82,7 @@
                 android:layout_height="wrap_content"
                 android:text="@string/prompt_allow"
                 android:contentDescription="@string/prompt_allow_desc"
-                android:layout_marginStart="8dp" />
+                android:layout_marginStart="10dp" />
 
         </LinearLayout>
 

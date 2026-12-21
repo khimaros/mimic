@@ -10,7 +10,7 @@ of capabilities to external automation, over one or more local surfaces:
 
 - **view**: read the accessibility node tree of the active window(s).
 - **interact**: drive the ui (tap, long press, swipe, click, set text, and the
-  global navigation actions back/home/recents/notifications).
+  global navigation actions back, home, recents, and notifications).
 - **launch**: start an app or activity (by package, component, or action/uri).
 - **list**: enumerate launchable apps (package, label, launcher component).
 - **capture**: take a screenshot (a last resort; the text tree is preferred).

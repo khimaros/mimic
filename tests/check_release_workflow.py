@@ -10,6 +10,8 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/release.yml"
+RELEASE_NOTES = ROOT / ".github/release-notes.md"
+MISE_TOML = ROOT / "mise.toml"
 MAKEFILE = ROOT / "Makefile"
 GRADLE = ROOT / "app/build.gradle.kts"
 BUMP_SCRIPT = ROOT / "scripts/bump.py"
@@ -79,6 +81,51 @@ class ReleaseWorkflowTest(unittest.TestCase):
         self.assertIn("gh release create", self.text)
         self.assertIn("--verify-tag", self.text)
         self.assertIn("SHA256SUMS", self.text)
+
+    def test_release_notes_and_obtainium_publish(self):
+        self.assertTrue(RELEASE_NOTES.is_file(), ".github/release-notes.md missing")
+        notes = RELEASE_NOTES.read_text(encoding="utf-8")
+        self.assertTrue(notes.isascii(), ".github/release-notes.md must be ASCII only")
+        self.assertIsNone(LOCAL_PATH.search(notes), "no local home paths in release notes")
+        for token in (
+            "## install",
+            "## quick start",
+            "Obtainium",
+            "https://github.com/khimaros/mimic",
+            ".apk",
+            "SHA256SUMS",
+        ):
+            self.assertIn(token, notes)
+
+        publish_job = self.text.split("\n  publish:\n", 1)[1]
+        self.assertIn("actions/checkout@", publish_job)
+        self.assertIn('--notes "$(cat .github/release-notes.md)"', publish_job)
+        self.assertIn("--generate-notes", publish_job)
+        self.assertIn("mimic-*.apk", publish_job)
+        self.assertIn("SHA256SUMS", publish_job)
+
+    def test_mise_and_makefile_contract(self):
+        mise = MISE_TOML.read_text(encoding="utf-8")
+        self.assertTrue(mise.isascii(), "mise.toml must be ASCII only")
+        for tool in ("java =", "gradle =", "python =", "uv ="):
+            self.assertIn(tool, mise, f"mise.toml must pin {tool}")
+
+        mk = MAKEFILE.read_text(encoding="utf-8")
+        for target in (
+            "build:",
+            "lint:",
+            "test:",
+            "test-e2e:",
+            "precommit:",
+            "bump:",
+            "release:",
+            "clean:",
+            "clean-intermediates:",
+        ):
+            self.assertIn(target, mk, f"Makefile missing canonical target {target}")
+        self.assertRegex(mk, r"(?m)^precommit:.*\blint\b.*\btest\b.*\bbuild\b.*\btest-e2e\b")
+        self.assertRegex(mk, r"(?m)^test-e2e:.*\bbuild\b")
+        self.assertIn("mise exec --", mk)
 
     def test_android_signing_verification_and_no_overwrite(self):
         # keep mimic's release-key signing, apk verification, and no-overwrite guard.
