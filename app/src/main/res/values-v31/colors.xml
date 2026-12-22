@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- light Material You dynamic tokens on Android 12+ (API 31+, zero external deps). -->
+<resources>
+    <color name="bg">@android:color/system_neutral1_10</color>
+    <color name="surface">@android:color/system_neutral1_50</color>
+    <color name="stage">@android:color/system_neutral1_100</color>
+    <color name="code_bg">@android:color/system_neutral1_100</color>
+    <color name="fg">@android:color/system_neutral1_900</color>
+    <color name="muted">@android:color/system_neutral2_600</color>
+    <color name="border">@android:color/system_neutral2_200</color>
+    <color name="border_strong">@android:color/system_neutral2_400</color>
+    <color name="accent">@android:color/system_accent1_600</color>
+    <color name="on_accent">@android:color/system_neutral1_0</color>
+    <color name="ok">@android:color/system_accent1_600</color>
+    <color name="warn">#B45309</color>
+    <color name="err">#B91C1C</color>
+    <color name="scrim">#B3111113</color>
+    <color name="icon_bg">#09090B</color>
+</resources>

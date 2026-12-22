@@ -25,7 +25,10 @@ exposed over three independent **surfaces**, each separately toggleable:
   it posts an ongoing notification while serving (tapping it opens the app), and
   self-stops -- dropping the notification -- whenever no surface (http or mcp) is
   enabled, so a stale "serving" notice never lingers.
-- **MainActivity** -- a dark onboarding ui in three bottom tabs. general:
+- **MainActivity** -- an onboarding ui in three bottom tabs using Android 12+
+  Material You dynamic colors (`Palette.kt` + `values-v31`/`values-night-v31`
+  built-in platform tokens, zero external dependencies, dark OLED and light
+  fallbacks on API < 31). general:
   accessibility + draw-over status (each with a "grant" button), require-approval,
   launch-on-boot, and a global "enable mimic" kill switch at the bottom. clients:
   start pairing or reveal a legacy token (both auto-copied to the clipboard), and a

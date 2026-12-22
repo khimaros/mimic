@@ -8,7 +8,7 @@ plugins {
 // payload). the git tag that publishes it prepends one, `v0.6.0`, and the release
 // workflow strips it before comparing. versionCode is derived below, so the tag,
 // the name and the code cannot disagree.
-val mimicVersionName = "0.8.0"
+val mimicVersionName = "0.9.0"
 
 // (MAJOR * 10_000 + MINOR * 100 + PATCH) * 10_000. fixed field widths keep the
 // code monotonic across every bump -- 0.7.0 (7000000) < 0.9.0 (9000000) <

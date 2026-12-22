@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.view.Display
+import android.view.ContextThemeWrapper
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -94,7 +95,9 @@ class MimicService : AccessibilityService() {
         removePrompt()
         val wm = getSystemService(WindowManager::class.java)
             ?: return onResult(PromptOutcome(false, Permissions.Scope.ONCE))
-        val view = LayoutInflater.from(this).inflate(R.layout.permission_prompt, null)
+        val themed = ContextThemeWrapper(this, R.style.AppTheme)
+        val view = LayoutInflater.from(themed).inflate(R.layout.permission_prompt, null)
+        Palette.of(themed).stylePrompt(view)
         val targetLabel = if (target == Permissions.TARGET_ANY) "any app" else target
         view.findViewById<TextView>(R.id.prompt_text).text =
             getString(R.string.prompt_fmt, label, id, ActionClass.verb(cls), targetLabel)

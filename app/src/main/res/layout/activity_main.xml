@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- a bottom-tabbed dark oled onboarding screen: neutral #09090b canvas, #121215
-     cards with #232329 hairline borders, golden-ratio spacing (4/6/10/16/26dp),
-     and emerald #4caf50 accent. plain framework widgets, no androidx dependency. -->
+<!-- a bottom-tabbed onboarding screen using Material You dynamic colors on API 31+
+     (dark OLED / light fallbacks on API < 31) and golden-ratio spacing (4/6/10/16/26dp).
+     plain framework widgets, no androidx dependency. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
+    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <TextView
@@ -161,7 +162,8 @@
                         android:id="@+id/start_pairing"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/start_pairing" />
+                        android:text="@string/start_pairing"
+                        android:layout_marginBottom="10dp" />
 
                     <Button
                         android:id="@+id/legacy_token"

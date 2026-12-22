@@ -87,20 +87,18 @@ html, body {
   min-height: 0;
 }
 .bezel {
-  height: 676px;
-  aspect-ratio: 9 / 20;
+  height: 648px;
   background: #09090b;
   border: 1px solid #232329;
   border-radius: 22px;
   overflow: hidden;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .bezel img {
-  width: 100%;
   height: 100%;
-  object-fit: cover;
+  width: auto;
   display: block;
 }
 .caption {
@@ -321,7 +319,17 @@ def capture_live_frames(dev: AdbDevice, frames_dir: pathlib.Path, host_port: int
     dev.shell("input", "keyevent", "KEYCODE_WAKEUP")
     dev.shell("wm", "dismiss-keyguard")
     dev.shell("cmd", "uimode", "night", "yes")
+    monochrome = json.dumps({
+        "android.theme.customization.theme_style": "MONOCHROMATIC",
+        "android.theme.customization.color_source": "preset",
+        "android.theme.customization.system_palette": "000000",
+        "android.theme.customization.accent_color": "000000",
+        "android.theme.customization.color_both": "1",
+        "_applied_timestamp": int(time.time() * 1000),
+    })
+    dev.shell("settings", "put", "secure", "theme_customization_overlay_packages", monochrome)
     set_demo_status_bar(dev, True)
+    time.sleep(1.5)
 
     dev.run("install", "-r", "-g", str(APK), check=True)
     dev.shell("appops", "set", PKG, "SYSTEM_ALERT_WINDOW", "allow")
@@ -367,6 +375,8 @@ def capture_live_frames(dev: AdbDevice, frames_dir: pathlib.Path, host_port: int
         if status != 200 or not body.get("ok"):
             raise RuntimeError(f"pairing failed: {status} {body}")
         token = body["data"]["token"]
+        # let the 1s pairing countdown clear the redeemed code before capture.
+        time.sleep(1.4)
 
         bound = False
         for _ in range(20):

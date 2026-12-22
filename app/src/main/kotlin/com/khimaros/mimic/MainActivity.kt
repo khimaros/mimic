@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private lateinit var overlayState: TextView
     private lateinit var pages: List<View>
     private lateinit var tabs: List<Button>
+    private lateinit var palette: Palette
 
     // the three surfaces share state with a global "enable mimic" kill switch on
     // the general tab; these stay in sync. `syncing` suppresses the listener
@@ -68,6 +69,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        palette = Palette.of(this)
+        palette.styleMainControls(this)
         serviceStatus = findViewById(R.id.service_status)
         creds = findViewById(R.id.creds)
         clients = findViewById(R.id.clients)
@@ -141,7 +144,7 @@ class MainActivity : Activity() {
     private fun showTab(index: Int) {
         pages.forEachIndexed { i, p -> p.visibility = if (i == index) View.VISIBLE else View.GONE }
         tabs.forEachIndexed { i, b ->
-            b.setTextColor(getColor(if (i == index) R.color.accent else R.color.muted))
+            b.setTextColor(if (i == index) palette.accent else palette.muted)
         }
     }
 
@@ -260,7 +263,7 @@ class MainActivity : Activity() {
         val gap = dp(10)
         val block = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_card)
+            palette.styleCard(this)
             setPadding(pad, gap, pad, gap)
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -273,12 +276,17 @@ class MainActivity : Activity() {
         }
         header.addView(TextView(this).apply {
             text = getString(R.string.client_row_fmt, r.label, r.id, r.kind)
-            setTextColor(getColor(R.color.fg))
+            setTextColor(palette.fg)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         header.addView(Button(this).apply {
             text = getString(R.string.mode_fmt, r.mode)
             contentDescription = getString(R.string.mode_desc, r.id)
+            palette.styleButton(this, compact = true)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { marginEnd = dp(6) }
             setOnClickListener {
                 val next = if (r.mode == Defaults.MODE_ALLOW_ALL) Defaults.MODE_ASK else Defaults.MODE_ALLOW_ALL
                 TokenStore.setMode(this@MainActivity, r.id, next)
@@ -289,6 +297,7 @@ class MainActivity : Activity() {
             text = getString(R.string.revoke)
             // a stable, non-uppercased handle the e2e (and a human) can target.
             contentDescription = getString(R.string.revoke_desc, r.id)
+            palette.styleButton(this, compact = true)
             setOnClickListener {
                 TokenStore.revoke(this@MainActivity, r.id)
                 Permissions.clearForToken(this@MainActivity, r.id)
@@ -304,17 +313,18 @@ class MainActivity : Activity() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(32, 0, 0, 0)
+            setPadding(dp(16), dp(6), 0, 0)
         }
         val target = if (g.target == Permissions.TARGET_ANY) "any app" else g.target
         row.addView(TextView(this).apply {
             text = getString(R.string.grant_row_fmt, if (g.allow) "allow" else "deny", g.cls, target)
-            setTextColor(getColor(R.color.muted))
+            setTextColor(palette.muted)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         row.addView(Button(this).apply {
             text = getString(R.string.revoke)
             contentDescription = getString(R.string.revoke_desc, g.id)
+            palette.styleButton(this, compact = true)
             setOnClickListener {
                 Permissions.revoke(this@MainActivity, tokenId, g.id)
                 refresh()
@@ -323,17 +333,17 @@ class MainActivity : Activity() {
         return row
     }
 
-    // a "<thing>: enabled/disabled" line, healthy green when enabled, muted otherwise.
+    // a "<thing>: enabled/disabled" line, accented when enabled, muted otherwise.
     private fun showState(view: TextView, fmt: Int, enabled: Boolean) {
         view.text = getString(fmt, getString(if (enabled) R.string.enabled else R.string.disabled))
-        view.setTextColor(getColor(if (enabled) R.color.ok else R.color.muted))
+        view.setTextColor(if (enabled) palette.ok else palette.muted)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun mutedText(text: String): TextView = TextView(this).apply {
         this.text = text
-        setTextColor(getColor(R.color.muted))
+        setTextColor(palette.muted)
     }
 
     // wire a surface switch (master/intents/http/mcp). a programmatic (sync) change

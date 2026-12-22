@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- light fallback tokens for API 26..30 (API 31+ resolves dynamic Material You in values-v31). -->
 <resources>
-    <color name="bg">#09090B</color>
-    <color name="surface">#121215</color>
-    <color name="stage">#0D0D10</color>
-    <color name="code_bg">#0C0C0F</color>
-    <color name="fg">#ECECEE</color>
-    <color name="muted">#8B8B92</color>
-    <color name="border">#232329</color>
-    <color name="border_strong">#3F3F48</color>
-    <color name="accent">#4CAF50</color>
-    <color name="ok">#4ADE80</color>
-    <color name="warn">#FBBF24</color>
-    <color name="err">#F87171</color>
+    <color name="bg">#F2F2F5</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="stage">#E6E6EC</color>
+    <color name="code_bg">#F6F6F8</color>
+    <color name="fg">#111113</color>
+    <color name="muted">#5C5C64</color>
+    <color name="border">#E0E0E6</color>
+    <color name="border_strong">#A0A0AA</color>
+    <color name="accent">#15803D</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="ok">#15803D</color>
+    <color name="warn">#B45309</color>
+    <color name="err">#B91C1C</color>
+    <color name="scrim">#B3111113</color>
     <color name="icon_bg">#09090B</color>
 </resources>
